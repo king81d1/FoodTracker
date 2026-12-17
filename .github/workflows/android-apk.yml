@@ -32,6 +32,14 @@ jobs:
           PROJECT_DIR="$(find source -name buildozer.spec -printf '%h\n' | head -n 1)"
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          # Pin Android Build Tools to a stable published release instead of
+          # Buildozer's future release-candidate default.
+          if grep -q '^android.build_tools_version[[:space:]]*=' "$PROJECT_DIR/buildozer.spec"; then
+            sed -i 's/^android.build_tools_version[[:space:]]*=.*/android.build_tools_version = 35.0.0/' "$PROJECT_DIR/buildozer.spec"
+          else
+            sed -i '/^\[app\]/a android.build_tools_version = 35.0.0' "$PROJECT_DIR/buildozer.spec"
+          fi
+          grep -n '^android.build_tools_version' "$PROJECT_DIR/buildozer.spec"
 
       - name: Set up Java
         uses: actions/setup-java@v4
