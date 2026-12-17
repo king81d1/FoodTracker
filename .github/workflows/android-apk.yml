@@ -37,6 +37,7 @@ jobs:
           sed -i '/^android\.build_tools_version[[:space:]]*=/d' "$PROJECT_SPEC"
           sed -i '/^android\.skip_update[[:space:]]*=/d' "$PROJECT_SPEC"
           sed -i '/^android\.sdk_path[[:space:]]*=/d' "$PROJECT_SPEC"
+          sed -i '/^android\.accept_sdk_license[[:space:]]*=/d' "$PROJECT_SPEC"
           sed -i '/^\[app\]/a android.sdk_path = ${{ github.workspace }}/android-sdk\nandroid.skip_update = True\nandroid.accept_sdk_license = True' "$PROJECT_SPEC"
           grep -E '^android\.(sdk_path|skip_update|accept_sdk_license)' "$PROJECT_SPEC"
 
