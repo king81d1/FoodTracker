@@ -74,3 +74,5 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/bin/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Re-trigger build after pinning stable Android Build Tools.
