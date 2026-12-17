@@ -30,17 +30,14 @@ jobs:
         run: |
           mkdir -p source
           unzip -q FormTrack_Kivy_v1.6.0.zip -d source
-          PROJECT_DIR="$(find source -name buildozer.spec -printf '%h\n' | head -n 1)"
+          PROJECT_DIR="$(find source -name buildozer.spec -printf '%h\\n' | head -n 1)"
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          # Pin Android Build Tools to a stable published release instead of
-          # Buildozer's future release-candidate default.
-          if grep -q '^android.build_tools_version[[:space:]]*=' "$PROJECT_DIR/buildozer.spec"; then
-            sed -i 's/^android.build_tools_version[[:space:]]*=.*/android.build_tools_version = 35.0.0/' "$PROJECT_DIR/buildozer.spec"
-          else
-            sed -i '/^\[app\]/a android.build_tools_version = 35.0.0' "$PROJECT_DIR/buildozer.spec"
-          fi
-          grep -n '^android.build_tools_version' "$PROJECT_DIR/buildozer.spec"
+          # Remove any misplaced setting, then insert it inside [app].
+          sed -i '/^android\\.build_tools_version[[:space:]]*=/d' "$PROJECT_DIR/buildozer.spec"
+          sed -i '/^\\[app\\]/a android.build_tools_version = 35.0.0' "$PROJECT_DIR/buildozer.spec"
+          echo "Effective Buildozer setting:"
+          awk '/^\\[app\\]/{show=1} show && /^android\\.build_tools_version[[:space:]]*=/{print; found=1} /^\\[/ && $0!="[app]"{show=0} END{if(!found) exit 1}' "$PROJECT_DIR/buildozer.spec"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -56,7 +53,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk             python3-pip python3-venv build-essential             autoconf libtool pkg-config zlib1g-dev             libncurses5-dev libncursesw5-dev libtinfo6 cmake             libffi-dev libssl-dev
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip python3-venv build-essential autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
 
       - name: Install Buildozer
         run: |
@@ -74,5 +71,3 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/bin/*.apk
           if-no-files-found: error
           retention-days: 14
-
-# Re-trigger build after pinning stable Android Build Tools.
