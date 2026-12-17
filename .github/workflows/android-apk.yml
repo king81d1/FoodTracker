@@ -20,24 +20,21 @@ jobs:
 
       - name: Verify source archive
         run: |
-          test -f FormTrack_Kivy_v1.6.0.zip || {
-            echo "::error::Missing FormTrack_Kivy_v1.6.0.zip at repository root."
-            exit 1
-          }
+          test -f FormTrack_Kivy_v1.6.0.zip
           unzip -t FormTrack_Kivy_v1.6.0.zip
 
       - name: Extract project
         run: |
           mkdir -p source
           unzip -q FormTrack_Kivy_v1.6.0.zip -d source
-          PROJECT_DIR="$(find source -name buildozer.spec -printf '%h\\n' | head -n 1)"
-          test -n "$PROJECT_DIR"
+          PROJECT_SPEC="$(find source -name buildozer.spec -print -quit)"
+          test -n "$PROJECT_SPEC"
+          PROJECT_DIR="$(dirname "$PROJECT_SPEC")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          # Remove any misplaced setting, then insert it inside [app].
-          sed -i '/^android\\.build_tools_version[[:space:]]*=/d' "$PROJECT_DIR/buildozer.spec"
-          sed -i '/^\\[app\\]/a android.build_tools_version = 35.0.0' "$PROJECT_DIR/buildozer.spec"
-          echo "Effective Buildozer setting:"
-          awk '/^\\[app\\]/{show=1} show && /^android\\.build_tools_version[[:space:]]*=/{print; found=1} /^\\[/ && $0!="[app]"{show=0} END{if(!found) exit 1}' "$PROJECT_DIR/buildozer.spec"
+          sed -i '/^android\.build_tools_version[[:space:]]*=/d' "$PROJECT_SPEC"
+          sed -i '/^\[app\]/a android.build_tools_version = 35.0.0' "$PROJECT_SPEC"
+          sed -n '/^\[app\]/,+2p' "$PROJECT_SPEC"
+          grep -q '^android\.build_tools_version[[:space:]]*= *35\.0\.0' "$PROJECT_SPEC"
 
       - name: Set up Java
         uses: actions/setup-java@v4
