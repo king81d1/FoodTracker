@@ -32,9 +32,10 @@ jobs:
           PROJECT_DIR="$(dirname "$PROJECT_SPEC")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           sed -i '/^android\.build_tools_version[[:space:]]*=/d' "$PROJECT_SPEC"
-          sed -i '/^\[app\]/a android.build_tools_version = 35.0.0' "$PROJECT_SPEC"
-          sed -n '/^\[app\]/,+2p' "$PROJECT_SPEC"
-          grep -q '^android\.build_tools_version[[:space:]]*= *35\.0\.0' "$PROJECT_SPEC"
+          sed -i '/^android\.skip_update[[:space:]]*=/d' "$PROJECT_SPEC"
+          sed -i '/^android\.sdk_path[[:space:]]*=/d' "$PROJECT_SPEC"
+          sed -i '/^\[app\]/a android.sdk_path = /usr/local/lib/android/sdk\nandroid.skip_update = True\nandroid.accept_sdk_license = True' "$PROJECT_SPEC"
+          grep -E '^android\.(sdk_path|skip_update|accept_sdk_license)' "$PROJECT_SPEC"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -46,6 +47,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -l "$ANDROID_HOME/build-tools/35.0.0/aidl"
 
       - name: Install system dependencies
         run: |
